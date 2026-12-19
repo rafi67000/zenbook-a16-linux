@@ -1,6 +1,6 @@
 %global revision 18
 %global kver 7.3.9
-%global build_date 20261219
+%global build_date 20261216
 %global base_commit d88db0afbbce4f1e9d73fcd16ec4ed872b6a5bc5
 %global krel %{kver}-ZenbookA16-%{build_date}-final1-a16pkg%{revision}+
 %global kname kernel-zenbook-a16-%{kver}-zenbooka16-%{build_date}-final1-a16pkg%{revision}+
@@ -105,7 +105,7 @@ git -C linux-git cat-file -e %{base_commit}^{commit}
 export ARCH=arm64
 export LLVM=1
 export LLVM_IAS=1
-export KCFLAGS="-march=armv9.2-a+crypto+sve2-aes+sve2-sha3+sve2-sm4"
+export KCFLAGS="-march=armv9.2-a+crypto+rng+sve2-aes+sve2-sha3+sve2-sm4+sme+rcpc3 -mgeneral-regs-only"
 export JOBS=%{_smp_build_ncpus}
 
 export BUILD_RPM=0
