@@ -6,7 +6,7 @@ RPM spec files for the ASUS Zenbook A16 Linux bring-up, targeting Fedora on Qual
 
 | Package | Description |
 |---|---|
-| ~~`zenbook-a16-linux`~~ | ~~Linux kernel and hardware enablement for the Zenbook A16.~~ |
+| `zenbook-a16-linux` | Linux kernel and hardware enablement for the Zenbook A16. |
 | `qcom-va-driver` | VA-API hardware video decoding and encoding through Qualcomm Iris, including Vulkan video processing. |
 
 ## Building
@@ -15,7 +15,7 @@ The spec files are intended for Fedora COPR builds on `aarch64`.
 
 ## Upstream projects
 
-- ~~[zenbook-a16-linux](https://github.com/FixItFoundry/zenbook-a16-linux)~~
+- [zenbook-a16-linux](https://github.com/FixItFoundry/zenbook-a16-linux)
 - [qcom-va-driver](https://github.com/radxa-pkg/qcom-va-driver)
 
 ## Disclaimer
