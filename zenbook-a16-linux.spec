@@ -29,7 +29,7 @@ BuildRequires:  lld
 BuildRequires:  bc
 BuildRequires:  bison
 BuildRequires:  flex
-BuildRequires: openssl
+BuildRequires:  openssl
 BuildRequires:  openssl-devel
 BuildRequires:  elfutils-libelf-devel
 BuildRequires:  dwarves
