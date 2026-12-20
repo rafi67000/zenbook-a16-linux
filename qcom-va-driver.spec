@@ -48,7 +48,7 @@ MSM and V4L2 driver aliases, and GStreamer VA environment configuration.
 %autosetup
 
 %build
-%meson -Dcdsp_vpp=enabled -Dfastrpc=system
+%meson --wrap-mode=default -Dcdsp_vpp=enabled -Dfastrpc=system
 
 %meson_build -j$(nproc)
 
