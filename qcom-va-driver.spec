@@ -1,4 +1,5 @@
 %global toolchain clang
+%global debug_package %{nil}
 
 Name:           qcom-va-driver
 Version:        1.2.0
