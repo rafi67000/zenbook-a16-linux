@@ -1,6 +1,8 @@
+%global toolchain clang
+
 Name:           qcom-va-driver
 Version:        1.2.0
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        VA-API backend for Qualcomm Iris stateful V4L2 devices
 
 License:        MIT
@@ -8,8 +10,9 @@ URL:            https://github.com/radxa-pkg/qcom-va-driver
 Source0:        %{url}/archive/refs/tags/v%{version}.tar.gz
 ExclusiveArch:  aarch64
 
-BuildRequires:  gcc
-BuildRequires:  gcc-c++
+BuildRequires:  clang
+BuildRequires:  llvm
+BuildRequires:  lld
 BuildRequires:  meson >= 0.61
 BuildRequires:  ninja-build
 BuildRequires:  pkgconf-pkg-config
@@ -20,6 +23,9 @@ BuildRequires:  pkgconfig(glesv2)
 BuildRequires:  pkgconfig(gbm)
 BuildRequires:  pkgconfig(vulkan)
 BuildRequires:  glslang
+BuildRequires:  fastrpc-devel
+BuildRequires:  ghc
+BuildRequires:  ghc-syb-devel
 
 Recommends:     mesa-vulkan-drivers
 
@@ -35,15 +41,16 @@ Iris stateful V4L2 M2M interface.
 Supports compatible Qualcomm platforms with appropriate kernel drivers
 and firmware.
 
-Includes Vulkan-based video processing, GPU surface copying,
+Includes Hexagon CDSP/Vulkan-based video processing, GPU surface copying,
 MSM and V4L2 driver aliases, and GStreamer VA environment configuration.
 
 %prep
 %autosetup
 
 %build
-%meson -Dcdsp_vpp=disabled
-%meson_build
+%meson -Dcdsp_vpp=enabled -Dfastrpc=system
+
+%meson_build -j$(nproc)
 
 %install
 %meson_install
@@ -62,10 +69,19 @@ install -Dm644 packaging/environment/libva-v4l2.sh \
 %{_libdir}/dri/msm_drv_video.so
 %{_libdir}/dri/v4l2_drv_video.so
 
+%{_libdir}/qcom-va-driver/
+%{_prefix}/lib/dsp/cdsp/qcom-va-driver/
+
 %{_prefix}/lib/environment.d/60-libva-v4l2.conf
 %{_sysconfdir}/profile.d/libva-v4l2.sh
 
 %changelog
+* Sun Dec 20 2026 Rafał Rosner - 1.2.0-2
+- Switch to Clang.
+- Enable CDSP video post-processing.
+- Use system FastRPC libraries.
+- Package Hexagon DSP skeletons and host helper.
+
 * Thu Dec 03 2026 Xilin Wu <sophon@radxa.com> - 1.2.0-1
 - Add HEVC Main10 encoding from P010 input.
 - Install qcom driver with MSM and V4L2 compatibility aliases.
