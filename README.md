@@ -13,6 +13,13 @@ RPM spec files for the ASUS Zenbook A16 Linux bring-up, targeting Fedora on Qual
 
 The spec files are intended for Fedora COPR builds on `aarch64`.
 
+## Instalation
+
+```
+sudo dnf copr enable rafi67000/zenbook 
+sudo dnf install zenbook-a16-kernel qcom-va-driver
+```
+
 ## Upstream projects
 
 - [zenbook-a16-linux](https://github.com/FixItFoundry/zenbook-a16-linux)
