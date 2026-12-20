@@ -64,6 +64,7 @@ install -Dm644 packaging/environment/libva-v4l2.sh \
 
 %files
 %license LICENSE
+%license %{_datadir}/licenses/%{name}/qaic/LICENSE.txt
 %doc README.md
 
 %{_libdir}/dri/qcom_drv_video.so
