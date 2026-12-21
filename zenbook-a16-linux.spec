@@ -1,7 +1,7 @@
-%global revision 18
-%global kver 7.3.9
-%global build_date 20261216
-%global base_commit d88db0afbbce4f1e9d73fcd16ec4ed872b6a5bc5
+%global revision 19
+%global kver 7.3.10
+%global build_date 20261221
+%global base_commit ea5adf2e9e933a41805de530979d773340ee0cc0
 %global krel %{kver}-ZenbookA16-%{build_date}-final1-a16pkg%{revision}+
 %global kname kernel-zenbook-a16-%{kver}-zenbooka16-%{build_date}-final1-a16pkg%{revision}+
 
