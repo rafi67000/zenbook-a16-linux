@@ -1,6 +1,7 @@
-%global revision 19
+%global revision 20
+%global branch pkg20-staging
 %global kver 7.3.10
-%global build_date 20261221
+%global build_date 20261222
 %global base_commit ea5adf2e9e933a41805de530979d773340ee0cc0
 %global krel %{kver}-ZenbookA16-%{build_date}-final1-a16pkg%{revision}+
 %global kname kernel-zenbook-a16-%{kver}-zenbooka16-%{build_date}-final1-a16pkg%{revision}+
@@ -10,11 +11,11 @@
 
 Name:           zenbook-a16-kernel
 Version:        %{build_date}.%{revision}
-Release:        1%{?dist}
+Release:        0%{?dist}
 Summary:        Linux kernel bring-up for ASUS Zenbook A16
 License:        GPL-2.0-only
 URL:            https://github.com/FixItFoundry/zenbook-a16-linux
-Source0:        %{url}/archive/refs/heads/main.tar.gz
+Source0:        %{url}/archive/refs/heads/%{branch}.tar.gz
 
 ExclusiveArch:  aarch64
 AutoReqProv:    no
@@ -90,7 +91,7 @@ Hardware configuration, firmware verification, boot integration,
 audio configuration and initramfs hooks for the ASUS Zenbook A16.
 
 %prep
-%setup -q -n zenbook-a16-linux-main
+%setup -q -n zenbook-a16-linux-%{branch}
 
 git init linux-git
 git -C linux-git remote add origin \
