@@ -1,5 +1,5 @@
 %global revision 20
-%global branch pkg20-staging
+%global branch main
 %global kver 7.3.10
 %global build_date 20261222
 %global base_commit ea5adf2e9e933a41805de530979d773340ee0cc0
@@ -11,7 +11,7 @@
 
 Name:           zenbook-a16-kernel
 Version:        %{build_date}.%{revision}
-Release:        0%{?dist}
+Release:        1%{?dist}
 Summary:        Linux kernel bring-up for ASUS Zenbook A16
 License:        GPL-2.0-only
 URL:            https://github.com/FixItFoundry/zenbook-a16-linux
