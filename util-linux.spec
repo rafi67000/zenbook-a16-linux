@@ -19,7 +19,7 @@ URL: https://en.wikipedia.org/wiki/Util-linux
 
 ### Macros
 %global upstream_version %{version}
-%global upstream_major %(eval echo %{version} | sed -e 's/\([[:digit:]]*\)\.\([[:digit:]]*\)\.[[:digit:]]*$/\1.\2/')
+%global upstream_major %{lua:print(rpm.expand("%{version}"):match("^%d+%.%d+"))}
 
 %global compldir %{_datadir}/bash-completion/completions/
 
