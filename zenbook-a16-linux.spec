@@ -396,7 +396,10 @@ depmod -a %{krel} || exit $?
 /usr/lib/zenbook-a16/package-kernel post fedora %{krel}
 
 %posttrans -n %{kernel_name}-modules
-depmod -a %{krel}
+if [ -f "/usr/lib/modules/%{krel}/modules.builtin" ] && \
+   [ -f "/usr/lib/modules/%{krel}/modules.builtin.modinfo" ]; then
+    depmod -a %{krel}
+fi
 
 # RPM's $1 counts all installed versions of a package NAME, not the
 # number of packages for this particular uname -r. Query the release-
