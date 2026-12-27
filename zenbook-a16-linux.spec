@@ -17,7 +17,9 @@
 %global _build_id_links none
 %global debug_package %{nil}
 
-Name:           kernel-zenbook-a16
+%global kernel_name kernel-zenbook-a16
+
+Name:           zenbook-a16-kernel
 Version:        %{kver}
 Release:        %{revision}.%{rpm_revision}%{?dist}
 Summary:        Linux kernel for ASUS Zenbook A16
@@ -55,19 +57,26 @@ BuildRequires:  tar
 BuildRequires:  diffutils
 BuildRequires:  findutils
 
+%description
+Source package for the ASUS Zenbook A16 kernel.
+
+%package -n %{kernel_name}
+Summary:        Linux kernel for ASUS Zenbook A16
+AutoReqProv:    no
+
 # This package tracks the latest managed release and owns a single global
 # kernel-release marker. Its payload subpackages, not this tracker, are
 # install-only. Older core/modules/devel packages can coexist.
-Requires:       %{name}-core%{?_isa} = %{version}-%{release}
-Requires:       %{name}-modules%{?_isa} = %{version}-%{release}
+Requires:       %{kernel_name}-core%{?_isa} = %{version}-%{release}
+Requires:       %{kernel_name}-modules%{?_isa} = %{version}-%{release}
 Obsoletes:      zenbook-a16-kernel <= %{bundle_version}-%{release}
 
-%description
+%description -n %{kernel_name}
 Tracking package for the ASUS Zenbook A16 Linux kernel. Installs the
 matching kernel image and modules. Previous kernel payloads are retained
 for rollback, subject to the package manager's install-only policy.
 
-%package core
+%package -n %{kernel_name}-core
 Summary:        Core Linux kernel for ASUS Zenbook A16
 AutoReqProv:    no
 
@@ -75,11 +84,11 @@ AutoReqProv:    no
 Provides:       kernel = %{version}-%{release}
 Provides:       kernel-uname-r(%{krel})
 Provides:       kernel-core-uname-r(%{krel})
-Provides:       %{name}-core-uname-r(%{krel})
+Provides:       %{kernel_name}-core-uname-r(%{krel})
 Provides:       installonlypkg(kernel)
 Provides:       zenbook-a16-dsp-abi = 1
 
-Requires:       %{name}-modules%{?_isa} = %{version}-%{release}
+Requires:       %{kernel_name}-modules%{?_isa} = %{version}-%{release}
 Requires:       %{support_name} >= %{bundle_version}-%{release}
 Requires(pre):  %{support_name} >= %{bundle_version}-%{release}
 Requires(preun): %{support_name} >= %{bundle_version}-%{release}
@@ -92,11 +101,11 @@ Recommends:     linux-firmware
 # it and this split version of the same kernel release to coexist.
 Conflicts:      %{legacy_kname}
 
-%description core
+%description -n %{kernel_name}-core
 Linux kernel image, configuration, device trees, built-in module
 metadata and boot verification metadata for the ASUS Zenbook A16.
 
-%package modules
+%package -n %{kernel_name}-modules
 Summary:        Linux kernel modules for ASUS Zenbook A16
 AutoReqProv:    no
 
@@ -109,14 +118,14 @@ Provides:       kernel-modules-core-uname-r(%{krel})
 Provides:       kernel-modules-extra-uname-r(%{krel})
 Provides:       installonlypkg(kernel-module)
 
-Requires:       %{name}-core%{?_isa} = %{version}-%{release}
+Requires:       %{kernel_name}-core%{?_isa} = %{version}-%{release}
 Requires(posttrans): kmod
 
-%description modules
+%description -n %{kernel_name}-modules
 Loadable kernel modules, module indexes and conventional build/source
 links for the matching ASUS Zenbook A16 kernel.
 
-%package devel
+%package -n %{kernel_name}-devel
 Summary:        Development files for the ASUS Zenbook A16 kernel
 AutoReqProv:    no
 
@@ -137,20 +146,20 @@ Requires:       lld
 Requires:       llvm
 Requires:       python3
 
-%description devel
+%description -n %{kernel_name}-devel
 Prepared kernel headers, generated configuration, Module.symvers and
 build tools for compiling external modules against the matching ASUS
 Zenbook A16 kernel.
 
-%package devel-matched
+%package -n %{kernel_name}-devel-matched
 Summary:        Matching ASUS Zenbook A16 kernel and development files
 AutoReqProv:    no
 Provides:       kernel-devel-matched = %{version}-%{release}
 
-Requires:       %{name}-core%{?_isa} = %{version}-%{release}
-Requires:       %{name}-devel%{?_isa} = %{version}-%{release}
+Requires:       %{kernel_name}-core%{?_isa} = %{version}-%{release}
+Requires:       %{kernel_name}-devel%{?_isa} = %{version}-%{release}
 
-%description devel-matched
+%description -n %{kernel_name}-devel-matched
 Meta package that installs matching kernel and external module
 development packages.
 
@@ -353,39 +362,39 @@ cp -a rpm-payload/tracking/. %{buildroot}/
 /usr/lib/zenbook-a16/migrate-hooks
 /usr/lib/zenbook-a16/activate-hardware
 
-%pre core
+%pre -n %{kernel_name}-core
 /usr/lib/zenbook-a16/package-kernel pre fedora %{krel}
 
 # All payload packages have been installed before the post-transaction
 # hook builds the initramfs and publishes the boot entry.
-%posttrans core
+%posttrans -n %{kernel_name}-core
 depmod -a %{krel} || exit $?
 /usr/lib/zenbook-a16/package-kernel post fedora %{krel}
 
-%posttrans modules
+%posttrans -n %{kernel_name}-modules
 depmod -a %{krel}
 
 # RPM's $1 counts all installed versions of a package NAME, not the
 # number of packages for this particular uname -r. Query the release-
 # specific capability instead, so removing one install-only release
 # works even when other kernel releases remain installed.
-%preun core
-count=$(rpm -q --whatprovides '%{name}-core-uname-r(%{krel})' 2>/dev/null \
-    | grep -c '^%{name}-core-' || :)
+%preun -n %{kernel_name}-core
+count=$(rpm -q --whatprovides '%{kernel_name}-core-uname-r(%{krel})' 2>/dev/null \
+    | grep -c '^%{kernel_name}-core-' || :)
 if [ "${count:-0}" -le 1 ]; then
     /usr/lib/zenbook-a16/package-kernel remove-check fedora %{krel} || exit $?
 fi
 
-%postun core
-if ! rpm -q --whatprovides '%{name}-core-uname-r(%{krel})' >/dev/null 2>&1; then
+%postun -n %{kernel_name}-core
+if ! rpm -q --whatprovides '%{kernel_name}-core-uname-r(%{krel})' >/dev/null 2>&1; then
     /usr/lib/zenbook-a16/package-kernel remove fedora %{krel}
 fi
 
-%files
+%files -n %{kernel_name}
 %defattr(-,root,root,-)
 /usr/share/doc/zenbook-a16-kernel
 
-%files core -f core.files
+%files -n %{kernel_name}-core -f core.files
 %defattr(-,root,root,-)
 /boot/vmlinuz-%{krel}
 /boot/config-%{krel}
@@ -396,14 +405,14 @@ fi
 %dir /usr/share/doc/%{legacy_kname}
 /usr/share/doc/%{legacy_kname}/build.json
 
-%files modules -f modules.files
+%files -n %{kernel_name}-modules -f modules.files
 %defattr(-,root,root,-)
 
-%files devel
+%files -n %{kernel_name}-devel
 %defattr(-,root,root,-)
 %{devel_dir}
 
-%files devel-matched
+%files -n %{kernel_name}-devel-matched
 
 %files -n %{support_name} -f support.files
 %defattr(-,root,root,-)
