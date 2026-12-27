@@ -1,18 +1,26 @@
 %global revision 20
+%global rpm_revision 1
 %global branch main
 %global kver 7.3.10
 %global build_date 20261222
 %global base_commit ea5adf2e9e933a41805de530979d773340ee0cc0
-%global krel %{kver}-ZenbookA16-%{build_date}-final1-a16pkg%{revision}+
-%global kname kernel-zenbook-a16-%{kver}-zenbooka16-%{build_date}-final1-a16pkg%{revision}+
+
+# Keep the release expected by FixItFoundry's builder and boot verifier.
+%global krel %{kver}-ZenbookA16-%{build_date}-final1-a16pkg%{revision}+%{rpm_revision}
+%global bundle_version %{build_date}.%{revision}
+%global legacy_kname kernel-zenbook-a16-%{kver}-zenbooka16-%{build_date}-final1-a16pkg%{revision}+%{rpm_revision}
+%global support_name zenbook-a16-support
+%global kernel_dir /usr/lib/modules/%{krel}
+%global devel_dir /usr/src/kernels/%{krel}
 
 %global __os_install_post %{nil}
+%global _build_id_links none
 %global debug_package %{nil}
 
-Name:           zenbook-a16-kernel
-Version:        %{build_date}.%{revision}
-Release:        1%{?dist}
-Summary:        Linux kernel bring-up for ASUS Zenbook A16
+Name:           kernel-zenbook-a16
+Version:        %{kver}
+Release:        %{revision}.%{rpm_revision}%{?dist}
+Summary:        Linux kernel for ASUS Zenbook A16
 License:        GPL-2.0-only
 URL:            https://github.com/FixItFoundry/zenbook-a16-linux
 Source0:        %{url}/archive/refs/heads/%{branch}.tar.gz
@@ -47,27 +55,110 @@ BuildRequires:  tar
 BuildRequires:  diffutils
 BuildRequires:  findutils
 
-Requires:       %{kname} = %{version}-%{release}
+# This package tracks the latest managed release and owns a single global
+# kernel-release marker. Its payload subpackages, not this tracker, are
+# install-only. Older core/modules/devel packages can coexist.
+Requires:       %{name}-core%{?_isa} = %{version}-%{release}
+Requires:       %{name}-modules%{?_isa} = %{version}-%{release}
+Obsoletes:      zenbook-a16-kernel <= %{bundle_version}-%{release}
 
 %description
-Tracking package for the ASUS Zenbook A16 Linux kernel bring-up.
-Previous kernel versions are retained for rollback.
+Tracking package for the ASUS Zenbook A16 Linux kernel. Installs the
+matching kernel image and modules. Previous kernel payloads are retained
+for rollback, subject to the package manager's install-only policy.
 
-%package -n %{kname}
-Summary:        Versioned ASUS Zenbook A16 Linux kernel
+%package core
+Summary:        Core Linux kernel for ASUS Zenbook A16
 AutoReqProv:    no
-Requires:       zenbook-a16-support >= %{version}
-Requires(pre):  zenbook-a16-support >= %{version}
+
+# Match the kernel's own release, not just its upstream version.
+Provides:       kernel = %{version}-%{release}
+Provides:       kernel-uname-r(%{krel})
+Provides:       kernel-core-uname-r(%{krel})
+Provides:       %{name}-core-uname-r(%{krel})
 Provides:       installonlypkg(kernel)
 Provides:       zenbook-a16-dsp-abi = 1
 
-%description -n %{kname}
-Linux kernel, modules, device tree and external module build
-headers for the ASUS Zenbook A16 with Qualcomm Snapdragon X2.
+Requires:       %{name}-modules%{?_isa} = %{version}-%{release}
+Requires:       %{support_name} >= %{bundle_version}-%{release}
+Requires(pre):  %{support_name} >= %{bundle_version}-%{release}
+Requires(preun): %{support_name} >= %{bundle_version}-%{release}
+Requires(postun): %{support_name} >= %{bundle_version}-%{release}
+Requires(preun): rpm
+Requires(postun): rpm
+Recommends:     linux-firmware
 
-%package -n zenbook-a16-support
+# The old monolithic package owns the same runtime paths. Do not allow
+# it and this split version of the same kernel release to coexist.
+Conflicts:      %{legacy_kname}
+
+%description core
+Linux kernel image, configuration, device trees, built-in module
+metadata and boot verification metadata for the ASUS Zenbook A16.
+
+%package modules
+Summary:        Linux kernel modules for ASUS Zenbook A16
+AutoReqProv:    no
+
+# Combine Fedora's modules-core/modules/modules-extra roles in one RPM.
+Provides:       kernel-modules = %{version}-%{release}
+Provides:       kernel-modules-core = %{version}-%{release}
+Provides:       kernel-modules-extra = %{version}-%{release}
+Provides:       kernel-modules-uname-r(%{krel})
+Provides:       kernel-modules-core-uname-r(%{krel})
+Provides:       kernel-modules-extra-uname-r(%{krel})
+Provides:       installonlypkg(kernel-module)
+
+Requires:       %{name}-core%{?_isa} = %{version}-%{release}
+Requires(posttrans): kmod
+
+%description modules
+Loadable kernel modules, module indexes and conventional build/source
+links for the matching ASUS Zenbook A16 kernel.
+
+%package devel
+Summary:        Development files for the ASUS Zenbook A16 kernel
+AutoReqProv:    no
+
+Provides:       kernel-devel = %{version}-%{release}
+Provides:       kernel-devel-uname-r(%{krel})
+Provides:       installonlypkg(kernel)
+
+Requires:       findutils
+Requires:       perl-interpreter
+Requires:       openssl-devel
+Requires:       elfutils-libelf-devel
+Requires:       bison
+Requires:       flex
+Requires:       make
+Requires:       gcc
+Requires:       clang
+Requires:       lld
+Requires:       llvm
+Requires:       python3
+
+%description devel
+Prepared kernel headers, generated configuration, Module.symvers and
+build tools for compiling external modules against the matching ASUS
+Zenbook A16 kernel.
+
+%package devel-matched
+Summary:        Matching ASUS Zenbook A16 kernel and development files
+AutoReqProv:    no
+Provides:       kernel-devel-matched = %{version}-%{release}
+
+Requires:       %{name}-core%{?_isa} = %{version}-%{release}
+Requires:       %{name}-devel%{?_isa} = %{version}-%{release}
+
+%description devel-matched
+Meta package that installs matching kernel and external module
+development packages.
+
+%package -n %{support_name}
+Version:        %{bundle_version}
 Summary:        ASUS Zenbook A16 hardware and boot integration
 AutoReqProv:    no
+
 Requires:       bash
 Requires:       coreutils
 Requires:       python3
@@ -86,12 +177,46 @@ Requires(pre):  bash, coreutils
 Recommends:     lsp-plugins-lv2
 Recommends:     pipewire-module-filter-chain-lv2
 
-%description -n zenbook-a16-support
+%description -n %{support_name}
 Hardware configuration, firmware verification, boot integration,
 audio configuration and initramfs hooks for the ASUS Zenbook A16.
 
 %prep
 %setup -q -n zenbook-a16-linux-%{branch}
+
+# Adjust only the extracted source tree; no upstream fork or patch file.
+python3 - <<'PYTHON'
+from pathlib import Path
+import re
+
+if not re.fullmatch(r'[1-9][0-9]*', '%{rpm_revision}'):
+    raise ValueError('Invalid RPM revision')
+
+def replace_once(filename, old, new):
+    p = Path(filename)
+    text = p.read_text()
+    if text.count(old) != 1:
+        raise RuntimeError(f'Unexpected upstream source: {filename}: {old}')
+    p.write_text(text.replace(old, new, 1))
+
+builder = 'kernel/stable/build.sh'
+package = 'packaging/zenbook-a16-kernel/package.py'
+lifecycle = 'packaging/zenbook-a16-kernel/package-kernel.sh'
+
+replace_once(builder,
+    'local_version="-a16pkg${revision}+"',
+    'local_version="-a16pkg${revision}+${RPM_REVISION:-}"')
+replace_once(package, 'import json\n', 'import json\nimport os\n')
+replace_once(package,
+    "f'-a16pkg{revision}+'",
+    "f'-a16pkg{revision}+{os.environ.get(\"RPM_REVISION\", \"\")}'")
+replace_once(package,
+    r"-a16pkg[1-9][0-9]*\+', release",
+    r"-a16pkg[1-9][0-9]*\+(?:[1-9][0-9]*)?', release")
+replace_once(lifecycle,
+    r'-a16pkg[1-9][0-9]*\+$',
+    r'-a16pkg[1-9][0-9]*\+([1-9][0-9]*)?$')
+PYTHON
 
 git init linux-git
 git -C linux-git remote add origin \
@@ -113,11 +238,13 @@ export BUILD_RPM=0
 export BUILD_DEB=0
 export STAGE_BUNDLE=1
 export PACKAGE_REVISION=%{revision}
+export RPM_REVISION=%{rpm_revision}
 
 bash kernel/stable/build.sh linux-git output
 
 %install
 python3 - <<'PY'
+import shutil
 import sys
 from pathlib import Path
 
@@ -128,18 +255,79 @@ from package import stage, migration_check
 roots, name, release, version = stage(
     Path("output/bundle").resolve(),
     Path("rpm-payload").resolve(),
-    "fedora"
+    "fedora",
 )
 
-assert release == "%{krel}"
-assert name == "%{kname}"
-assert version == "%{version}"
+# Validate the upstream staged bundle, independently of the RPM NEVR.
+assert release == "%{krel}", (release, "%{krel}")
+assert name == "%{legacy_kname}", (name, "%{legacy_kname}")
+assert version == "%{bundle_version}", (version, "%{bundle_version}")
+
+payload = roots["kernel"]
+modules = payload / "usr/lib/modules" / release
+build = modules / "build"
+devel = payload / "usr/src/kernels" / release
+
+# The upstream stage() already verified the full prepared build tree.
+# Relocate it rather than reconstructing architecture-specific headers.
+assert build.is_dir() and not build.is_symlink()
+devel.parent.mkdir(parents=True, exist_ok=True)
+shutil.move(str(build), str(devel))
+
+# Catch any staged links that become invalid when moving the build tree.
+for path in devel.rglob("*"):
+    if path.is_symlink():
+        target = path.resolve()
+        if not target.is_relative_to(payload.resolve()):
+            raise ValueError(f"relocated header symlink escapes payload: {path}")
+        if not target.exists():
+            raise ValueError(f"relocated header symlink is broken: {path}")
+
+if (devel / "include/config/kernel.release").read_text().strip() != release:
+    raise ValueError("relocated build headers belong to another release")
+
+# As in the Fedora/CachyOS layout, the modules RPM owns these links.
+# They intentionally have no target unless -devel is installed.
+build.symlink_to(f"/usr/src/kernels/{release}")
+source = modules / "source"
+if source.is_symlink():
+    source.unlink()
+elif source.exists():
+    raise ValueError(f"unexpected non-symlink source path: {source}")
+source.symlink_to("build")
+
+# Allocate each top-level module-directory entry exactly once.
+# core owns the metadata and DTB tree used by the A16 boot hooks.
+core_entries = {
+    "dtb",
+    "zenbook-a16-boot.json",
+    "vmlinuz",
+    "config",
+    "System.map",
+    "symvers.zst",
+    "modules.builtin",
+    "modules.builtin.modinfo",
+    "modules.builtin.ranges",
+}
+for required in ("dtb", "zenbook-a16-boot.json", "kernel",
+                 "modules.builtin", "modules.builtin.modinfo"):
+    if not (modules / required).exists():
+        raise ValueError(f"missing required staged object: {required}")
+
+def rpm_path(p, root):
+    return '"/' + str(p.relative_to(root)) + '"'
+
+with open("core.files", "w") as core, open("modules.files", "w") as mods:
+    core.write("%%dir " + rpm_path(modules, payload) + "\n")
+
+    for path in sorted(modules.iterdir()):
+        output = core if path.name in core_entries else mods
+        output.write(rpm_path(path, payload) + "\n")
 
 with open("support.files", "w") as f:
     for p in sorted(roots["support"].rglob("*")):
         if p.is_file() or p.is_symlink():
-            f.write("/" + str(p.relative_to(
-                roots["support"])) + "\n")
+            f.write(rpm_path(p, roots["support"]) + "\n")
 
 Path("migration-pre.sh").write_text(migration_check())
 PY
@@ -150,25 +338,37 @@ cp -a rpm-payload/kernel/. %{buildroot}/
 cp -a rpm-payload/support/. %{buildroot}/
 cp -a rpm-payload/tracking/. %{buildroot}/
 
-%pre -n zenbook-a16-support -f migration-pre.sh
+%pre -n %{support_name} -f migration-pre.sh
 
-%post -n zenbook-a16-support
+%post -n %{support_name}
 /usr/lib/zenbook-a16/migrate-hooks
 /usr/lib/zenbook-a16/activate-hardware
 
-%pre -n %{kname}
+%pre core
 /usr/lib/zenbook-a16/package-kernel pre fedora %{krel}
 
-%post -n %{kname}
+# All payload packages have been installed before the post-transaction
+# hook builds the initramfs and publishes the boot entry.
+%posttrans core
+depmod -a %{krel} || exit $?
 /usr/lib/zenbook-a16/package-kernel post fedora %{krel}
 
-%preun -n %{kname}
-if [ "$1" = 0 ]; then
-    /usr/lib/zenbook-a16/package-kernel remove-check fedora %{krel}
+%posttrans modules
+depmod -a %{krel}
+
+# RPM's $1 counts all installed versions of a package NAME, not the
+# number of packages for this particular uname -r. Query the release-
+# specific capability instead, so removing one install-only release
+# works even when other kernel releases remain installed.
+%preun core
+count=$(rpm -q --whatprovides '%{name}-core-uname-r(%{krel})' 2>/dev/null \
+    | grep -c '^%{name}-core-' || :)
+if [ "${count:-0}" -le 1 ]; then
+    /usr/lib/zenbook-a16/package-kernel remove-check fedora %{krel} || exit $?
 fi
 
-%postun -n %{kname}
-if [ "$1" = 0 ]; then
+%postun core
+if ! rpm -q --whatprovides '%{name}-core-uname-r(%{krel})' >/dev/null 2>&1; then
     /usr/lib/zenbook-a16/package-kernel remove fedora %{krel}
 fi
 
@@ -176,15 +376,32 @@ fi
 %defattr(-,root,root,-)
 /usr/share/doc/zenbook-a16-kernel
 
-%files -n %{kname}
+%files core -f core.files
 %defattr(-,root,root,-)
-/usr/lib/modules/%{krel}
 /boot/vmlinuz-%{krel}
 /boot/config-%{krel}
 /boot/dtb-%{krel}
 /boot/dtbs/%{krel}
 /boot/glymur/%{krel}.dtb
-/usr/share/doc/%{kname}
+%license /usr/share/doc/%{legacy_kname}/LICENSE
+%dir /usr/share/doc/%{legacy_kname}
+/usr/share/doc/%{legacy_kname}/build.json
 
-%files -n zenbook-a16-support -f support.files
+%files modules -f modules.files
 %defattr(-,root,root,-)
+
+%files devel
+%defattr(-,root,root,-)
+%{devel_dir}
+
+%files devel-matched
+
+%files -n %{support_name} -f support.files
+%defattr(-,root,root,-)
+
+%changelog
+* Sun Dec 27 2026 Rafal Rosner - 7.3.10-20.1
+- Give RPM rebuilds distinct kernel releases for safe coexistence.
+- Normalize the kernel RPM names and versioning.
+- Split core, modules and external-module development files.
+- Keep the existing A16 build identity and boot integration.
