@@ -184,6 +184,8 @@ audio configuration and initramfs hooks for the ASUS Zenbook A16.
 %prep
 %setup -q -n zenbook-a16-linux-%{branch}
 
+sha256sum --quiet -c kernel/stable/SHA256SUMS
+
 # Adjust only the extracted source tree; no upstream fork or patch file.
 python3 - <<'PYTHON'
 from pathlib import Path
@@ -217,6 +219,13 @@ replace_once(lifecycle,
     r'-a16pkg[1-9][0-9]*\+$',
     r'-a16pkg[1-9][0-9]*\+([1-9][0-9]*)?$')
 PYTHON
+
+new_hash=$(sha256sum kernel/stable/build.sh | cut -d' ' -f1)
+
+sed -i "/  kernel\/stable\/build\.sh$/s/^[0-9a-f]\{64\}/$new_hash/" \
+    kernel/stable/SHA256SUMS
+
+sha256sum --quiet -c kernel/stable/SHA256SUMS
 
 git init linux-git
 git -C linux-git remote add origin \
