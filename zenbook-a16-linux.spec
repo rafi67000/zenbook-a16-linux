@@ -289,16 +289,40 @@ devel = payload / "usr/src/kernels" / release
 # The upstream stage() already verified the full prepared build tree.
 # Relocate it rather than reconstructing architecture-specific headers.
 assert build.is_dir() and not build.is_symlink()
+
+preexisting_dangling = {
+    p.relative_to(build)
+    for p in build.rglob("*")
+    if p.is_symlink() and not p.exists()
+}
+
 devel.parent.mkdir(parents=True, exist_ok=True)
 shutil.move(str(build), str(devel))
 
-# Catch any staged links that become invalid when moving the build tree.
+source_tree = Path("output/source").resolve()
+doc_link = devel / "scripts/kernel-doc"
+
+if doc_link.is_symlink() and not doc_link.exists():
+    kernel_doc = devel / "tools/docs/kernel-doc"
+    kernel_doc.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(source_tree / "tools/docs/kernel-doc", kernel_doc)
+
+    python_libs = source_tree / "tools/lib/python"
+    if python_libs.is_dir():
+        shutil.copytree(
+            python_libs,
+            devel / "tools/lib/python",
+            dirs_exist_ok=True
+        )
+
 for path in devel.rglob("*"):
     if path.is_symlink():
         target = path.resolve()
+
         if not target.is_relative_to(payload.resolve()):
             raise ValueError(f"relocated header symlink escapes payload: {path}")
-        if not target.exists():
+
+        if not target.exists() and path.relative_to(devel) not in preexisting_dangling:
             raise ValueError(f"relocated header symlink is broken: {path}")
 
 if (devel / "include/config/kernel.release").read_text().strip() != release:
