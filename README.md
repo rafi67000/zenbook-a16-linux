@@ -18,8 +18,15 @@ The spec files are intended for Fedora COPR builds on `aarch64`.
 
 ```
 sudo dnf copr enable rafi67000/zenbook 
-sudo dnf install zenbook-a16-kernel qcom-va-driver
+sudo dnf install kernel-zenbook-a16 qcom-va-driver
 ```
+
+### TPM
+To enable TPM 2.0 support install the optional `kernel-zenbook-a16-tpm` package 
+
+### CPU model reporting
+To fix cpu model reporting by apps like gnome settings
+install the patched `util-linux` package
 
 ## Upstream projects
 
