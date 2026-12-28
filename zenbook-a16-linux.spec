@@ -481,6 +481,14 @@ fi
 %defattr(-,root,root,-)
 
 %changelog
+* Mon Dec 28 2026 Rafał Rosner - 7.3.11-21.1
+- Update to Linux 7.3.11 and rebase onto upstream pkg21.
+- Add experimental Qualcomm QSEECOM TPM 2.0 support.
+- Split the signed TPM driver into an optional kernel-zenbook-a16-tpm package.
+- Protect secure-world OOB QUP clocks to resolve TPM self-test failures
+  without requiring clk_ignore_unused.
+- Include upstream DisplayPort DSC/FEC, audio suspend and Wi-Fi fixes.
+- Validate TPM functionality on the ASUS Zenbook A16 using a patched DTB.
 * Sun Dec 27 2026 Rafal Rosner - 7.3.10-20.1
 - Give RPM rebuilds distinct kernel releases for safe coexistence.
 - Normalize the kernel RPM names and versioning.
