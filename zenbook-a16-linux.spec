@@ -1,9 +1,11 @@
-%global revision 20
+%global revision 21
 %global rpm_revision 1
-%global branch main
-%global kver 7.3.10
-%global build_date 20261222
-%global base_commit ea5adf2e9e933a41805de530979d773340ee0cc0
+%global branch feature/tpm-driver
+%global kver 7.3.11
+%global build_date 20261226
+%global base_commit 5e357b17c0c27529e0b1b9f1cf9abac3050b4d6f
+
+%global source_dir bringup-zenbook-a16-linux-feature-tpm-driver
 
 # Keep the release expected by FixItFoundry's builder and boot verifier.
 %global krel %{kver}-ZenbookA16-%{build_date}-final1-a16pkg%{revision}+%{rpm_revision}
@@ -24,7 +26,7 @@ Version:        %{kver}
 Release:        %{revision}.%{rpm_revision}%{?dist}
 Summary:        Linux kernel for ASUS Zenbook A16
 License:        GPL-2.0-only
-URL:            https://github.com/FixItFoundry/zenbook-a16-linux
+URL:            https://github.com/rafi67000/bringup-zenbook-a16-linux
 Source0:        %{url}/archive/refs/heads/%{branch}.tar.gz
 
 ExclusiveArch:  aarch64
@@ -125,6 +127,25 @@ Requires(posttrans): kmod
 Loadable kernel modules, module indexes and conventional build/source
 links for the matching ASUS Zenbook A16 kernel.
 
+%package -n %{kernel_name}-tpm
+Summary:        Experimental Qualcomm firmware TPM driver
+AutoReqProv:    no
+
+Provides:       %{kernel_name}-tpm-uname-r(%{krel})
+Provides:       installonlypkg(kernel-module)
+
+Requires:       %{kernel_name}-core%{?_isa} = %{version}-%{release}
+Requires:       %{kernel_name}-modules%{?_isa} = %{version}-%{release}
+Requires(posttrans): kmod
+Requires(postun): kmod
+
+%description -n %{kernel_name}-tpm
+Experimental Qualcomm TPM 2.0 support through QSEECOM
+for the ASUS Zenbook A16.
+
+This package is optional and contains the signed in-tree
+TPM driver for the matching kernel release.
+
 %package -n %{kernel_name}-devel
 Summary:        Development files for the ASUS Zenbook A16 kernel
 AutoReqProv:    no
@@ -191,7 +212,7 @@ Hardware configuration, firmware verification, boot integration,
 audio configuration and initramfs hooks for the ASUS Zenbook A16.
 
 %prep
-%setup -q -n zenbook-a16-linux-%{branch}
+%setup -q -n %{source_dir}
 
 sha256sum --quiet -c kernel/stable/SHA256SUMS
 
@@ -401,6 +422,16 @@ if [ -f "/usr/lib/modules/%{krel}/modules.builtin" ] && \
     depmod -a %{krel}
 fi
 
+%posttrans -n %{kernel_name}-tpm
+if [ -f "%{kernel_dir}/modules.builtin" ]; then
+    depmod -a %{krel}
+fi
+
+%postun -n %{kernel_name}-tpm
+if [ -f "%{kernel_dir}/modules.builtin" ]; then
+    depmod -a %{krel}
+fi
+
 # RPM's $1 counts all installed versions of a package NAME, not the
 # number of packages for this particular uname -r. Query the release-
 # specific capability instead, so removing one install-only release
@@ -434,6 +465,11 @@ fi
 
 %files -n %{kernel_name}-modules -f modules.files
 %defattr(-,root,root,-)
+%exclude %{kernel_dir}/kernel/drivers/char/tpm/tpm_qcom_qsee.ko*
+
+%files -n %{kernel_name}-tpm
+%defattr(-,root,root,-)
+%{kernel_dir}/kernel/drivers/char/tpm/tpm_qcom_qsee.ko*
 
 %files -n %{kernel_name}-devel
 %defattr(-,root,root,-)
