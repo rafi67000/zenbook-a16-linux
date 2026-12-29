@@ -1,0 +1,44 @@
+diff --git a/src/devices/cpu.rs b/src/devices/cpu.rs
+index c0cd3069f3198d3485cfc093a1bf0997a86f5704..4019fe5e2db4a732efa1ec15c113672f6a2cff36 100644
+--- a/src/devices/cpu.rs
++++ b/src/devices/cpu.rs
+@@ -63,6 +63,24 @@ static RE_PROC_STAT: Lazy<Regex> = lazy_regex!(
+     r"cpu\d+ *(?P<user>\d*) *(?P<nice>\d*) *(?P<system>\d*) *(?P<idle>\d*) *(?P<iowait>\d*) *(?P<irq>\d*) *(?P<softirq>\d*) *(?P<steal>\d*) *(?P<guest>\d*) *(?P<guest_nice>\d*)"
+ );
+ 
++static QCOM_CPU_TEMPERATURE_PATHS: LazyLock<Vec<PathBuf>> = LazyLock::new(|| {
++    let regex = lazy_regex!(r"^cpu-[0-9]+-[0-9]+-[0-9]+-thermal$");
++
++    let paths: Vec<_> = glob("/sys/class/thermal/thermal_zone*")
++        .unwrap()
++        .flatten()
++        .filter(|path| {
++            read_parsed::<String>(path.join("type")).is_ok_and(|name| regex.is_match(name.trim()))
++        })
++        .map(|path| path.join("temp"))
++        .filter(|path| path.is_file())
++        .collect();
++
++    debug!("Found {} Qualcomm CPU thermal sensors", paths.len());
++
++    paths
++});
++
+ static CPU_TEMPERATURE_PATH: LazyLock<Option<PathBuf>> = LazyLock::new(|| {
+     search_for_hwmons(KNOWN_HWMONS, CORE_TEMP_LABEL)
+         .or_else(|| search_for_thermal_zones(KNOWN_THERMAL_ZONES))
+@@ -564,6 +582,14 @@ pub fn get_cpu_usage() -> Vec<Result<(u64, u64)>> {
+ ///
+ /// Will return `Err` if there was no way to read the CPU temperature.
+ pub fn get_temperature() -> Result<f32> {
++    if let Some(temperature) = QCOM_CPU_TEMPERATURE_PATHS
++        .iter()
++        .filter_map(|path| read_parsed::<f32>(path).ok())
++        .reduce(f32::max)
++    {
++        return Ok(temperature / 1000.0);
++    }
++
+     if let Some(path) = CPU_TEMPERATURE_PATH.as_ref() {
+         read_sysfs_thermal(path)
+     } else {

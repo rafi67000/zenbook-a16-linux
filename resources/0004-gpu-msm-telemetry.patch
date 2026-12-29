@@ -1,0 +1,65 @@
+diff --git a/src/devices/gpu/msm.rs b/src/devices/gpu/msm.rs
+index 5708ffb11891fd4112b3c035bd44b0ccf0994e5f..887685a3f67dbac2dfefa21ea790117ecd1ea8e1 100644
+--- a/src/devices/gpu/msm.rs
++++ b/src/devices/gpu/msm.rs
+@@ -87,7 +87,33 @@ impl GpuImpl for MsmGpu {
+     }
+ 
+     fn temperature(&self) -> Result<f64> {
+-        self.hwmon_temperature()
++        use std::sync::LazyLock;
++
++        if let Ok(temperature) = self.hwmon_temperature() {
++            return Ok(temperature);
++        }
++
++        static TEMPERATURE_PATHS: LazyLock<Vec<PathBuf>> = LazyLock::new(|| {
++            let regex = lazy_regex::lazy_regex!(r"^gpu_[0-9]+_[0-9]+_thermal$");
++
++            glob::glob("/sys/class/hwmon/hwmon*")
++                .unwrap()
++                .flatten()
++                .filter(|path| {
++                    read_parsed::<String>(path.join("name"))
++                        .is_ok_and(|name| regex.is_match(name.trim()))
++                })
++                .map(|path| path.join("temp1_input"))
++                .filter(|path| path.is_file())
++                .collect()
++        });
++
++        TEMPERATURE_PATHS
++            .iter()
++            .filter_map(|path| read_parsed::<f64>(path).ok())
++            .reduce(f64::max)
++            .map(|temperature| temperature / 1000.0)
++            .context("no MSM GPU temperature sensor found")
+     }
+ 
+     fn power_usage(&self) -> Result<f64> {
+@@ -95,7 +121,25 @@ impl GpuImpl for MsmGpu {
+     }
+ 
+     fn core_frequency(&self) -> Result<f64> {
++        fn read_unique_frequency(pattern: &str) -> Result<f64> {
++            let mut candidates = glob::glob(pattern)?.flatten();
++            let path = candidates.next().context("no devfreq device found")?;
++
++            if candidates.next().is_some() {
++                bail!("multiple matching devfreq devices");
++            }
++
++            read_parsed::<f64>(path)
++        }
++
+         self.hwmon_core_frequency()
++            .or_else(|_| {
++                read_unique_frequency(&format!(
++                    "{}/device/devfreq/*/cur_freq",
++                    self.sysfs_path().display()
++                ))
++            })
++            .or_else(|_| read_unique_frequency("/sys/class/devfreq/*.gpu/cur_freq"))
+     }
+ 
+     fn vram_frequency(&self) -> Result<f64> {
