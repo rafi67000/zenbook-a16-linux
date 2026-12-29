@@ -1,0 +1,5 @@
+%eldura_vendor Eldura Linux
+%eldura_dist %{?fedora:.eldura%{fedora}}
+
+%vendor %{eldura_vendor}
+%dist %{eldura_dist}
