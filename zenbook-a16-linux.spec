@@ -1,11 +1,9 @@
-%global revision 21
+%global revision 22
 %global rpm_revision 1
-%global branch feature/tpm-driver
+%global branch main
 %global kver 7.3.11
-%global build_date 20261226
+%global build_date 20261229
 %global base_commit 5e357b17c0c27529e0b1b9f1cf9abac3050b4d6f
-
-%global source_dir bringup-zenbook-a16-linux-feature-tpm-driver
 
 # Keep the release expected by FixItFoundry's builder and boot verifier.
 %global krel %{kver}-ZenbookA16-%{build_date}-final1-a16pkg%{revision}+%{rpm_revision}
@@ -26,7 +24,7 @@ Version:        %{kver}
 Release:        %{revision}.%{rpm_revision}%{?dist}
 Summary:        Linux kernel for ASUS Zenbook A16
 License:        GPL-2.0-only
-URL:            https://github.com/rafi67000/bringup-zenbook-a16-linux
+URL:            https://github.com/FixItFoundry/zenbook-a16-linux
 Source0:        %{url}/archive/refs/heads/%{branch}.tar.gz
 
 ExclusiveArch:  aarch64
@@ -128,7 +126,7 @@ Loadable kernel modules, module indexes and conventional build/source
 links for the matching ASUS Zenbook A16 kernel.
 
 %package -n %{kernel_name}-tpm
-Summary:        Experimental Qualcomm firmware TPM driver
+Summary:        Qualcomm firmware TPM driver
 AutoReqProv:    no
 
 Provides:       %{kernel_name}-tpm-uname-r(%{krel})
@@ -140,7 +138,7 @@ Requires(posttrans): kmod
 Requires(postun): kmod
 
 %description -n %{kernel_name}-tpm
-Experimental Qualcomm TPM 2.0 support through QSEECOM
+Qualcomm TPM 2.0 support through QSEECOM
 for the ASUS Zenbook A16.
 
 This package is optional and contains the signed in-tree
@@ -212,7 +210,7 @@ Hardware configuration, firmware verification, boot integration,
 audio configuration and initramfs hooks for the ASUS Zenbook A16.
 
 %prep
-%setup -q -n %{source_dir}
+%setup -q -n zenbook-a16-linux-%{branch}
 
 sha256sum --quiet -c kernel/stable/SHA256SUMS
 
@@ -481,6 +479,15 @@ fi
 %defattr(-,root,root,-)
 
 %changelog
+* Wed Dec 30 2026 Rafał Rosner - 7.3.11-22.1
+- Enable TPM 2.0 and EFI variable writes on both kernel branches (#44, #45)
+- Fix qcom-battmgr USB-C charging loop and incorrect USB power online status (#49)
+- Add two ath12k fixes for crashes during Wi-Fi firmware recovery (#46)
+- Fix near-black and near-white colour reproduction at 4K 60 Hz over HDMI
+- Improve DisplayPort link training, hotplug handling and EDID processing
+- Update Night Light fix to v5
+- Initialize the internal display with 24-bit colour depth
+- Fix detection of external displays connected at power-on on the RC kernel
 * Mon Dec 28 2026 Rafał Rosner - 7.3.11-21.1
 - Update to Linux 7.3.11 and rebase onto upstream pkg21.
 - Add experimental Qualcomm QSEECOM TPM 2.0 support.
