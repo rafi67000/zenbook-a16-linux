@@ -1,14 +1,15 @@
-%global revision 22
+%global revision 23
 %global rpm_revision 1
 %global branch main
 %global kver 7.3.11
-%global build_date 20261229
+%global build_date 20261231
 %global base_commit 5e357b17c0c27529e0b1b9f1cf9abac3050b4d6f
 
 # Keep the release expected by FixItFoundry's builder and boot verifier.
-%global krel %{kver}-ZenbookA16-%{build_date}-final1-a16pkg%{revision}+%{rpm_revision}
+%global krel %{kver}-a16pkg%{revision}+%{rpm_revision}
+%global legacy_kname kernel-zenbook-a16-%{krel}
 %global bundle_version %{build_date}.%{revision}
-%global legacy_kname kernel-zenbook-a16-%{kver}-zenbooka16-%{build_date}-final1-a16pkg%{revision}+%{rpm_revision}
+
 %global support_name zenbook-a16-support
 %global kernel_dir /usr/lib/modules/%{krel}
 %global devel_dir /usr/src/kernels/%{krel}
@@ -289,7 +290,7 @@ sys.path.insert(0, "packaging/zenbook-a16-kernel")
 
 from package import stage, migration_check
 
-roots, name, release, version = stage(
+roots, name, release, version, support_version = stage(
     Path("output/bundle").resolve(),
     Path("rpm-payload").resolve(),
     "fedora",
@@ -298,7 +299,8 @@ roots, name, release, version = stage(
 # Validate the upstream staged bundle, independently of the RPM NEVR.
 assert release == "%{krel}", (release, "%{krel}")
 assert name == "%{legacy_kname}", (name, "%{legacy_kname}")
-assert version == "%{bundle_version}", (version, "%{bundle_version}")
+assert version == "%{kver}-%{revision}", (version, "%{kver}-%{revision}")
+assert support_version == "%{bundle_version}", (support_version, "%{bundle_version}")
 
 payload = roots["kernel"]
 modules = payload / "usr/lib/modules" / release
@@ -349,7 +351,7 @@ if (devel / "include/config/kernel.release").read_text().strip() != release:
 
 # As in the Fedora/CachyOS layout, the modules RPM owns these links.
 # They intentionally have no target unless -devel is installed.
-build.symlink_to(f"/usr/src/kernels/{release}")
+build.symlink_to(f"../../../src/kernels/{release}")
 source = modules / "source"
 if source.is_symlink():
     source.unlink()
@@ -479,6 +481,18 @@ fi
 %defattr(-,root,root,-)
 
 %changelog
+* Fri Jan 1 2027 Rafał Rosner - 7.3.11-23.1
+- Fixed a USB-C display that stayed dark after the first suspend of each boot (0400, 0401, local). pkg22 has this bug.
+- Added a restart for a display that loses its link and shows "no signal" (0409, local). With a monitor on a USB-C hub, a screen off/on left it without a picture 5 times in 24 before and 0 in 24 after.
+- Shortened the freeze after unplugging a USB-C monitor while the laptop sleeps (0410–0414, #15): the desktop now responds after 2.5 seconds, and took about 7 on pkg22. 0410–0413 come from scalpel4k, and 0414 is ours.
+- Fixed the system clock starting wrong on some boots (0415, local): the driver now registers the clock once the firmware can answer. 0416, from scalpel4k, makes that clock rtc0.
+- Added Dmitry Baryshkov's IRQ_HPD series, v8 (0402–0408, patches 1–5, 7 and 8 of 9): USB-C displays can now tell the driver that their link has a problem, and it is trained again at once.
+- Added the rest of Gianfranco Mariotti's DisplayPort hotplug series (0395–0399). It replaces our runtime PM fix 0262.
+- Added Cyprien Singez's fix from #20 (0363): the link is never trained at a size that is too small for the picture.
+- Added Qualcomm's display mode limits, v5 (0379–0383, 0386), and Jialin Yang's colour matrix fixes (0364, 0365).
+- Updated the camera regulator support to v11 (0387–0394, replaces 0104 and 0105) and the headphone compander fix to v3 (0385, replaces 0335).
+- Added Miaoqing Pan's ath12k series for switching links on Wi-Fi 7 multi-link networks (0372–0378). Untested here: we have no such access point.
+- Added Gourav Kumar's error handling fixes for the video decoder (0366–0370), Liviu Nicoara's locking fix for USB-C port state (0371) and Brian Norris's speaker amplifier fix (0384).
 * Wed Dec 30 2026 Rafał Rosner - 7.3.11-22.1
 - Enable TPM 2.0 and EFI variable writes on both kernel branches (#44, #45)
 - Fix qcom-battmgr USB-C charging loop and incorrect USB power online status (#49)
